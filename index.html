@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<title>GridWorld</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<h2>Generate n x n Square</h2>
+
+Enter a number between 3 and 10:
+
+<input type="number" id="size" min="3" max="10">
+
+<button onclick="createGrid()">Generate Square</button>
+
+<br><br>
+
+<button onclick="generatePolicy()">Random Policy</button>
+<button onclick="evaluatePolicy()">Evaluate Policy</button>
+
+<h3 id="title"></h3>
+
+<div id="grid"></div>
+
+<script src="/static/script.js"></script>
+
+</body>
+</html>
