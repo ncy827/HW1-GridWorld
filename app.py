@@ -5,6 +5,7 @@ import random
 app = Flask(__name__)
 
 grid_size = 5
+policy = []   # ⭐ 存 policy（關鍵）
 
 
 @app.route("/")
@@ -15,17 +16,20 @@ def index():
 @app.route("/create_grid", methods=["POST"])
 def create_grid():
 
-    global grid_size
+    global grid_size, policy
 
     data = request.get_json()
-
     grid_size = int(data["n"])
+
+    policy = []  # reset policy
 
     return jsonify({"size": grid_size})
 
 
 @app.route("/generate_policy")
 def generate_policy():
+
+    global policy
 
     actions = ["↑","↓","←","→"]
 
@@ -36,6 +40,8 @@ def generate_policy():
 
 @app.route("/policy_evaluation")
 def policy_evaluation():
+
+    global policy
 
     gamma = 0.9
     step_reward = -1
@@ -52,8 +58,7 @@ def policy_evaluation():
         "→":(0,1)
     }
 
-    # -------- Value Iteration --------
-
+    # ⭐ Policy Evaluation（重點）
     for _ in range(200):
 
         newV = V.copy()
@@ -65,75 +70,27 @@ def policy_evaluation():
                     newV[i][j] = goal_reward
                     continue
 
-                values = []
+                action = policy[i][j]   # ⭐ 固定 policy
 
-                for a in actions:
-
-                    di,dj = actions[a]
-
-                    ni = i + di
-                    nj = j + dj
-
-                    if ni < 0 or ni >= grid_size or nj < 0 or nj >= grid_size:
-                        ni,nj = i,j
-
-                    if (ni,nj) == terminal:
-                        val = goal_reward
-                    else:
-                        val = step_reward + gamma * V[ni][nj]
-
-                    values.append(val)
-
-                newV[i][j] = max(values)
-
-        V = newV
-
-
-    # -------- Extract Optimal Policy --------
-
-    optimal_policy = [["" for _ in range(grid_size)] for _ in range(grid_size)]
-
-    for i in range(grid_size):
-        for j in range(grid_size):
-
-            if (i,j) == terminal:
-                optimal_policy[i][j] = "G"
-                continue
-
-            values = {}
-            best = -9999
-
-            for a in actions:
-
-                di,dj = actions[a]
+                di, dj = actions[action]
 
                 ni = i + di
                 nj = j + dj
 
+                # 撞牆
                 if ni < 0 or ni >= grid_size or nj < 0 or nj >= grid_size:
-                    ni,nj = i,j
+                    ni, nj = i, j
 
                 if (ni,nj) == terminal:
-                    val = goal_reward
+                    newV[i][j] = goal_reward
                 else:
-                    val = step_reward + gamma * V[ni][nj]
+                    newV[i][j] = step_reward + gamma * V[ni][nj]
 
-                values[a] = val
-
-                best = max(best,val)
-
-            arrows = ""
-
-            for a in values:
-                if abs(values[a]-best) < 1e-6:
-                    arrows += a
-
-            optimal_policy[i][j] = arrows
-
+        V = newV
 
     return jsonify({
         "V": V.tolist(),
-        "policy": optimal_policy
+        "policy": policy   # ⭐ 回傳原本 policy
     })
 
 
